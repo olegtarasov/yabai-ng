@@ -141,9 +141,13 @@ Global Settings
 
 *indicator_bar* ['<BOOL_SEL>']::
     Show built-in Liquid Glass indicators on macOS 26 and later. Defaults to off. +
-    The center shows clickable space pills and bundled app icons. The left
-    and right edges show clickable window titles for stacks on each display's
-    visible tiled space. +
+    The center shows clickable space pills and app icons from the installed
+    sketchybar-app-font. Install the font with
+    `brew install --cask font-sketchybar-app-font`. The pills show space labels
+    when the font is unavailable. Restart yabai after installing or upgrading
+    the font. +
+    The left and right edges show clickable window titles for stacks on each
+    display's visible tiled space. +
     yabai automatically reserves the bar's height in the display's usable
     layout area. A separately configured `external_bar` adds its own reserved
     band above the built-in row. Native fullscreen uses an overlay.

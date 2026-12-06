@@ -40,8 +40,12 @@ Additional features of yabai include focus-follows-mouse, disabling animations f
 - Keyboard shortcuts can be defined with [&nearr;&nbsp;skhd][gh-skhd] or any other suitable software you may prefer.
 
 On macOS 26 and later, add `yabai -m config indicator_bar on` to your
-`yabairc` for clickable Liquid Glass space and stack pills. The executable
-includes the app icon font and accounts for the row in its tiling bounds.
+`yabairc` for clickable Liquid Glass space and stack pills. yabai accounts for
+the row in its tiling bounds. From this checkout, `brew bundle install` installs
+yabai-ng and the official Homebrew icon font together. If yabai is already
+installed, run `brew install --cask font-sketchybar-app-font` to add app icons.
+The pills show space labels when the font is unavailable. Restart yabai after
+installing or upgrading the font.
 
 ## Development Setup
 

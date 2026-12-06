@@ -212,6 +212,9 @@ jobs:
               If you want yabai to be managed by launchd (start automatically upon login):
                 yabai --start-service
 
+              For app icons in the built-in indicator bar, install the font:
+                brew install --cask font-sketchybar-app-font
+
               When running as a launchd service logs will be found in:
                 /tmp/yabai_<user>.[out|err].log
 

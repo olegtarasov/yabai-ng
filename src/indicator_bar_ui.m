@@ -245,7 +245,7 @@ static IndicatorBarEntry *indicator_bar_entry(const struct indicator_bar_pill *p
     if (!pill->fullscreen && pill->title.length) {
         [title appendAttributedString:indicator_bar_text(pill->title, color)];
     }
-    if (!pill->target.window_id) {
+    if (!pill->target.window_id && indicator_bar_font_available()) {
         NSUInteger icon_count = MIN(icon_limit, pill->apps.count);
         for (NSUInteger i = 0; i < icon_count; ++i) {
             NSAttributedString *icon = indicator_bar_app_icon(pill->apps[i], 14);

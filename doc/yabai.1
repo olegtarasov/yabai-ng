@@ -182,9 +182,14 @@ Enable output of debug information to stdout.
 .RS 4
 Show built\-in Liquid Glass indicators on macOS 26 and later. Defaults to off.
 .br
-The center shows clickable space pills and bundled app icons. The left
-and right edges show clickable window titles for stacks on each display\(cqs
-visible tiled space.
+The center shows clickable space pills and app icons from the installed
+sketchybar\-app\-font. Install the font with
+\f(CRbrew install \-\-cask font\-sketchybar\-app\-font\fP. The pills show space labels
+when the font is unavailable. Restart yabai after installing or upgrading
+the font.
+.br
+The left and right edges show clickable window titles for stacks on each
+display\(cqs visible tiled space.
 .br
 yabai automatically reserves the bar\(cqs height in the display\(cqs usable
 layout area. A separately configured \f(CRexternal_bar\fP adds its own reserved

@@ -23,13 +23,6 @@ OSAX_SRC       = ./src/osax/payload_bin.c ./src/osax/loader_bin.c
 YABAI_SRC      = ./src/manifest.m $(OSAX_SRC)
 OSAX_PATH      = ./src/osax
 INFO_PLIST     = $(ASSET_PATH)/Info.plist
-BAR_ASSETS     = $(ASSET_PATH)/indicator_bar
-BAR_FONT       = $(BAR_ASSETS)/sketchybar-app-font.ttf
-BAR_ALIASES    = $(BAR_ASSETS)/aliases.json
-BAR_LICENSE    = $(BAR_ASSETS)/LICENSE
-BAR_LINK_FLAGS = -sectcreate __TEXT __ind_bar_font $(BAR_FONT) \
-	-sectcreate __TEXT __ind_bar_alias $(BAR_ALIASES) \
-	-sectcreate __TEXT __ind_bar_lic $(BAR_LICENSE)
 BINS           = $(BUILD_PATH)/yabai
 
 .PHONY: all asan tsan install dev-setup man icon archive publish sign clean-build clean
@@ -76,7 +69,6 @@ archive: man install sign
 	cp -r $(BUILD_PATH) $(ARCH_PATH)/
 	cp -r $(DOC_PATH) $(ARCH_PATH)/
 	cp -r $(SMP_PATH) $(ARCH_PATH)/
-	cp $(BAR_LICENSE) $(ARCH_PATH)/doc/sketchybar-app-font.LICENSE
 	test "$$($(BUILD_PATH)/yabai --version)" = "yabai-v$(VERSION)"
 	tar -cvzf $(BUILD_PATH)/$(RELEASE_NAME)-v$(VERSION).tar.gz $(ARCH_PATH)
 	rm -rf $(ARCH_PATH)
@@ -90,6 +82,6 @@ clean-build:
 clean: clean-build
 	rm -f $(OSAX_SRC)
 
-$(BUILD_PATH)/yabai: $(YABAI_SRC) $(BAR_FONT) $(BAR_ALIASES) $(BAR_LICENSE)
+$(BUILD_PATH)/yabai: $(YABAI_SRC)
 	mkdir -p $(BUILD_PATH)
-	xcrun clang $(YABAI_SRC) $(BUILD_FLAGS) $(VERSION_FLAGS) $(CLI_FLAGS) $(FRAMEWORK_PATH) $(FRAMEWORK) $(BAR_LINK_FLAGS) -o $@
+	xcrun clang $(YABAI_SRC) $(BUILD_FLAGS) $(VERSION_FLAGS) $(CLI_FLAGS) $(FRAMEWORK_PATH) $(FRAMEWORK) -o $@

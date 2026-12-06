@@ -77,6 +77,9 @@ if [ "$FILE_HASH" = "$EXPECTED_HASH" ]; then
     cp -v ./archive/doc/${BINARY}.1 ${MAN_DIR}/${BINARY}.1
     echo "Finished copying files.."
     echo ""
+    echo "For app icons in the built-in indicator bar, install the font with:"
+    echo "  brew install --cask font-sketchybar-app-font"
+    echo ""
     echo "If you want yabai to be managed by launchd (start automatically upon login):"
     echo "  yabai --start-service"
     echo ""

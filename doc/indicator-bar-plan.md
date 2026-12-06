@@ -67,14 +67,16 @@ Liquid Glass SDK. The daemon keeps its existing deployment target.
 - Use the existing screen and system events for geometry changes. Clear
   reservations when panels are torn down or a display disappears.
 
-## 5. Bundle the icon font
+## 5. Install the icon font as a Homebrew dependency
 
-- Vendor [sketchybar-app-font v3.0.41](https://github.com/kvndrsslr/sketchybar-app-font/releases/tag/v3.0.41)
-  and its CC0 notice. Embed the font and aliases in the Mach-O before
-  signing so both installation methods carry a self-contained executable.
-- Read the font in memory with Core Text. Resolve codepoints from the pinned
-  file's `APPM` metadata and give the existing app aliases precedence,
-  including the two renamed ligatures. Verify glyph fallback and coverage.
+- Use the official `font-sketchybar-app-font` Homebrew cask. List the yabai-ng
+  formula and the font cask in the Brewfile so Homebrew Bundle can install both.
+  Include the cask install command in the formula and standalone installer.
+- Open the installed font with Core Text. Resolve codepoints from the file's
+  `APPM` metadata and give existing app aliases precedence when the font
+  contains their glyphs. Keep space labels usable when the font is absent.
+- Read the installed font on first use. Restart yabai after installing or
+  upgrading the font.
 - Select an SDK with native Liquid Glass in the release build and retain
   runtime availability guards.
 

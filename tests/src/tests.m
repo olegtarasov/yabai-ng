@@ -29,7 +29,8 @@ typedef TEST_SIG(function);
     TEST_ENTRY(indicator_bar_stack_placement_tracks_display_geometry) \
     TEST_ENTRY(indicator_bar_apps_follow_layout_order_across_focus_changes) \
     TEST_ENTRY(indicator_bar_focus_update_preserves_previous_snapshot) \
-    TEST_ENTRY(indicator_bar_embedded_font_resolves_aliases_and_fallbacks) \
+    TEST_ENTRY(indicator_bar_font_bounds_checks_app_metadata) \
+    TEST_ENTRY(indicator_bar_installed_font_resolves_aliases_and_fallbacks) \
     TEST_ENTRY(indicator_bar_overflow_keeps_all_pills_reachable) \
     TEST_ENTRY(window_space_id_decode_normalizes_numeric_width) \
     TEST_ENTRY(managed_space_unknown_window_membership_defers_only_that_window) \

@@ -41,6 +41,7 @@ enum indicator_bar_region {
 @property (nonatomic) bool selected;
 @property (nonatomic) bool visible;
 @property (nonatomic) bool fullscreen;
+@property (nonatomic) bool hasAppIcons;
 @end
 
 @implementation IndicatorBarEntry
@@ -55,6 +56,7 @@ enum indicator_bar_region {
 
 @interface IndicatorBarButtonCell : NSButtonCell
 @property (nonatomic) NSPoint titleOffset;
+@property (nonatomic) bool hasAppIcons;
 @end
 
 @implementation IndicatorBarButtonCell
@@ -63,6 +65,19 @@ enum indicator_bar_region {
     NSPoint offset = self.titleOffset;
     if (self.controlView.isFlipped) offset.y = -offset.y;
     return NSOffsetRect([super titleRectForBounds:rect], offset.x, offset.y);
+}
+
+- (NSRect)drawTitle:(NSAttributedString *)title withFrame:(NSRect)frame inView:(NSView *)view
+{
+    CGContextRef context = NSGraphicsContext.currentContext.CGContext;
+    if (!self.hasAppIcons || !context) return [super drawTitle:title withFrame:frame inView:view];
+
+    // Keep grayscale antialiasing while avoiding thicker edges on app icon glyphs.
+    CGContextSaveGState(context);
+    CGContextSetShouldSmoothFonts(context, false);
+    NSRect bounds = [super drawTitle:title withFrame:frame inView:view];
+    CGContextRestoreGState(context);
+    return bounds;
 }
 @end
 
@@ -320,6 +335,7 @@ static IndicatorBarEntry *indicator_bar_entry(const struct indicator_bar_pill *p
     }
     if (!title.length) [title appendAttributedString:indicator_bar_text(@"↗", color)];
     entry.text = title;
+    entry.hasAppIcons = has_icon;
 
     NSSize title_size = title.size;
     CGFloat padding = is_space ? indicator_bar_space_title_padding : indicator_bar_title_padding;
@@ -489,6 +505,7 @@ static void indicator_bar_panel_update(IndicatorBarPanel *panel, NSArray<Indicat
         glass.frame = NSMakeRect(x, 0, entry.width, indicator_bar_pill_height);
         button.frame = glass.bounds;
         IndicatorBarButtonCell *cell = (IndicatorBarButtonCell *) button.cell;
+        cell.hasAppIcons = entry.hasAppIcons;
         if (!NSEqualPoints(cell.titleOffset, entry.titleOffset)) {
             cell.titleOffset = entry.titleOffset;
             [button setNeedsDisplay:YES];

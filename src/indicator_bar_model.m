@@ -19,19 +19,49 @@ static NSString *indicator_bar_string(const char *value)
     return value ? [NSString stringWithUTF8String:value] : nil;
 }
 
-static NSArray<NSString *> *indicator_bar_app_names(const struct managed_space_presentation *presentation)
+static NSArray<NSString *> *indicator_bar_app_names(const struct managed_space_presentation *presentation,
+                                                   const struct view *view, struct window_manager *wm)
 {
-    NSMutableArray<NSString *> *names = [NSMutableArray arrayWithCapacity:buf_len(presentation->apps)];
-    NSMutableSet<NSString *> *seen = [NSMutableSet setWithCapacity:buf_len(presentation->apps)];
-    for (int i = 0; i < buf_len(presentation->apps); ++i) {
-        NSString *name = indicator_bar_trim(indicator_bar_string(presentation->apps[i]));
+    NSMutableDictionary<NSString *, NSString *> *remaining = [NSMutableDictionary dictionary];
+    bool tiled = view && view->root && view->layout != VIEW_FLOAT;
+    NSMutableDictionary<NSNumber *, NSString *> *slots = tiled ? [NSMutableDictionary dictionary] : nil;
+
+    for (int i = 0; i < buf_len(presentation->windows); ++i) {
+        struct window *window = window_manager_find_window(wm, presentation->windows[i]);
+        if (!window || !window->application) continue;
+
+        NSString *name = indicator_bar_trim(indicator_bar_string(window->application->name));
         if (!name.length) continue;
 
         NSString *key = [name lowercaseString];
-        if ([seen containsObject:key]) continue;
-        [seen addObject:key];
-        [names addObject:name];
+        NSString *existing = remaining[key];
+        if (!existing || [name compare:existing options:NSLiteralSearch] == NSOrderedAscending)
+            remaining[key] = name;
+
+        if (tiled) {
+            struct window *slot = native_tab_managed_window(wm, window);
+            slots[@(slot->id)] = key;
+        }
     }
+
+    NSMutableArray<NSString *> *names = [NSMutableArray arrayWithCapacity:remaining.count];
+    if (tiled) {
+        // The layout tree and logical stack membership survive focus changes.
+        for (struct window_node *node = window_node_find_first_leaf(view->root);
+             node && remaining.count;
+             node = window_node_find_next_leaf(node)) {
+            for (int i = 0; i < node->window_count; ++i) {
+                NSString *key = slots[@(node->window_list[i])];
+                NSString *name = key ? remaining[key] : nil;
+                if (!name) continue;
+                [names addObject:name];
+                [remaining removeObjectForKey:key];
+            }
+        }
+    }
+
+    for (NSString *key in [remaining.allKeys sortedArrayUsingSelector:@selector(compare:)])
+        [names addObject:remaining[key]];
     return names;
 }
 
@@ -191,7 +221,8 @@ static void indicator_bar_collect_spaces(struct indicator_bar_display *display, 
 
         if (indicator_bar_space_is_eligible(managed_mode, order != 0, reserved, fullscreen, focused, visible, window_count)) {
             int index = first_index + (int)i;
-            NSArray<NSString *> *apps = indicator_bar_app_names(&presentation);
+            struct view *view = fullscreen ? NULL : table_find(&g_space_manager.view, &sid);
+            NSArray<NSString *> *apps = indicator_bar_app_names(&presentation, view, &g_window_manager);
             struct indicator_bar_ordered_space item = {
                 .order = order ? order : index,
                 .index = index,

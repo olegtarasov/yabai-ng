@@ -501,6 +501,7 @@ void window_node_swap_windows(struct window_node *node, uint32_t a_id, uint32_t 
     node->window_list[a_list_index] = b_id;
     node->window_list[b_list_index] = a_id;
     window_node_rebuild_window_order(node, active_window_id);
+    indicator_bar_invalidate(INDICATOR_BAR_SPACES);
 }
 
 void window_node_swap_window_list(struct window_node *a_node, struct window_node *b_node)
@@ -527,6 +528,7 @@ void window_node_swap_window_list(struct window_node *a_node, struct window_node
 
     a_node->zoom = NULL;
     b_node->zoom = NULL;
+    indicator_bar_invalidate(INDICATOR_BAR_SPACES);
 }
 
 struct window_node *window_node_find_first_leaf(struct window_node *root)
@@ -600,6 +602,7 @@ void window_node_rotate(struct window_node *node, int degrees)
         window_node_rotate(node->left, degrees);
         window_node_rotate(node->right, degrees);
     }
+    if (!node->parent) indicator_bar_invalidate(INDICATOR_BAR_SPACES);
 }
 
 struct window_node *window_node_mirror(struct window_node *node, enum window_node_split axis)
@@ -614,6 +617,7 @@ struct window_node *window_node_mirror(struct window_node *node, enum window_nod
         }
     }
 
+    if (!node->parent) indicator_bar_invalidate(INDICATOR_BAR_SPACES);
     return node;
 }
 
@@ -758,6 +762,7 @@ struct window_node *view_remove_window_node(struct view *view, struct window *wi
 {
     struct window_node *node = view_find_window_node(view, window->id);
     if (!node) return NULL;
+    indicator_bar_invalidate(INDICATOR_BAR_SPACES);
 
     if (node->window_count > 1) {
         bool removed_entry = false;
@@ -886,6 +891,7 @@ void view_stack_window_node_at_index(struct window_node *node, struct window *wi
     ++node->window_count;
     node->recent_window_id = active_window_id;
     window_node_rebuild_window_order(node, window->id);
+    indicator_bar_invalidate(INDICATOR_BAR_SPACES);
 }
 
 void view_stack_window_node(struct window_node *node, struct window *window)
@@ -905,6 +911,7 @@ void view_stack_window_node(struct window_node *node, struct window *window)
 
 struct window_node *view_add_window_node_with_insertion_point(struct view *view, struct window *window, uint32_t insertion_point)
 {
+    indicator_bar_invalidate(INDICATOR_BAR_SPACES);
     if (!window_node_is_occupied(view->root) &&
         window_node_is_leaf(view->root)) {
         view->root->window_list[0] = window->id;
@@ -1353,6 +1360,7 @@ struct view *view_create(uint64_t sid)
 void view_clear(struct view *view)
 {
     if (view->root) {
+        indicator_bar_invalidate(INDICATOR_BAR_SPACES);
         bool had_stacks = view_has_stacks(view);
 
         if (view->root->left)  window_node_destroy(view->root->left);

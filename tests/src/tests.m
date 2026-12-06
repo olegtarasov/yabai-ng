@@ -27,7 +27,7 @@ typedef TEST_SIG(function);
     TEST_ENTRY(indicator_bar_space_visibility_filters_empty_desktops) \
     TEST_ENTRY(indicator_bar_space_order_groups_fullscreen_last) \
     TEST_ENTRY(indicator_bar_stack_placement_tracks_display_geometry) \
-    TEST_ENTRY(indicator_bar_apps_deduplicate_in_first_seen_order) \
+    TEST_ENTRY(indicator_bar_apps_follow_layout_order_across_focus_changes) \
     TEST_ENTRY(indicator_bar_focus_update_preserves_previous_snapshot) \
     TEST_ENTRY(indicator_bar_embedded_font_resolves_aliases_and_fallbacks) \
     TEST_ENTRY(indicator_bar_overflow_keeps_all_pills_reachable) \

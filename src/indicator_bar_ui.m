@@ -21,7 +21,7 @@ static const CGFloat indicator_bar_cluster_gap = 9;
 static const CGFloat indicator_bar_min_pill_width = 32;
 static const CGFloat indicator_bar_title_padding = 9;
 static const CGFloat indicator_bar_space_title_padding = 11;
-static const CGFloat indicator_bar_app_icon_size = 16;
+static const CGFloat indicator_bar_app_icon_size = 14;
 
 enum indicator_bar_region {
     INDICATOR_BAR_CENTER,

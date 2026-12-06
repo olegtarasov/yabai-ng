@@ -6,6 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [27.3.2] - 2026-12-06
+
+### Fixed
+
+- Hide the indicator strip on displays showing a native fullscreen space.
+  The strip returns when the display switches back to a normal space.
+
 ## [27.3.1] - 2026-12-06
 
 ### Changed
@@ -1105,7 +1112,8 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 ### Added
 - First official release
 
-[Unreleased]: https://github.com/olegtarasov/yabai-ng/compare/v27.3.1...HEAD
+[Unreleased]: https://github.com/olegtarasov/yabai-ng/compare/v27.3.2...HEAD
+[27.3.2]: https://github.com/olegtarasov/yabai-ng/compare/v27.3.1...v27.3.2
 [27.3.1]: https://github.com/olegtarasov/yabai-ng/compare/v27.3.0...v27.3.1
 [27.3.0]: https://github.com/olegtarasov/yabai-ng/compare/v27.2.0...v27.3.0
 [27.2.0]: https://github.com/olegtarasov/yabai-ng/compare/v27.1.0...v27.2.0

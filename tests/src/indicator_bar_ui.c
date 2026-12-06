@@ -1,4 +1,20 @@
 #if __has_include(<AppKit/NSGlassEffectView.h>)
+TEST_FUNC(indicator_bar_fullscreen_skips_panel_creation,
+{
+    @autoreleasepool {
+        if (@available(macOS 26.0, *)) {
+            IndicatorBarScreen *state = [[[IndicatorBarScreen alloc] init] autorelease];
+            IndicatorBarEntry *entry = [[[IndicatorBarEntry alloc] init] autorelease];
+            struct indicator_bar_display display = { .fullscreen = true };
+            struct indicator_bar_snapshot snapshot = {0};
+            bool ready = indicator_bar_layout_panel(state, INDICATOR_BAR_CENTER, (@[entry]),
+                                                     0, 0, &display, nil, &snapshot);
+            TEST_CHECK(ready, false);
+            TEST_CHECK(state->panels[INDICATOR_BAR_CENTER] == nil, true);
+        }
+    }
+});
+
 TEST_FUNC(indicator_bar_overflow_keeps_all_pills_reachable,
 {
     @autoreleasepool {
@@ -42,6 +58,11 @@ TEST_FUNC(indicator_bar_overflow_keeps_all_pills_reachable,
     }
 });
 #else
+static TEST_SIG(indicator_bar_fullscreen_skips_panel_creation)
+{
+    return true;
+}
+
 static TEST_SIG(indicator_bar_overflow_keeps_all_pills_reachable)
 {
     return true;

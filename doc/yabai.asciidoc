@@ -150,7 +150,8 @@ Global Settings
     display's visible tiled space. +
     yabai automatically reserves the bar's height in the display's usable
     layout area. A separately configured `external_bar` adds its own reserved
-    band above the built-in row. Native fullscreen uses an overlay.
+    band above the built-in row. The strip hides on displays showing a native
+    fullscreen space.
 
 *indicator_bar_padding* ['<padding>|<top>:<bottom>']::
     Set the spacing above and below the built-in indicator strip in points.

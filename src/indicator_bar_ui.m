@@ -449,7 +449,7 @@ static IndicatorBarPanel *indicator_bar_make_panel(void)
     panel.level = NSMainMenuWindowLevel - 1;
     panel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces |
                                NSWindowCollectionBehaviorCanJoinAllApplications |
-                               NSWindowCollectionBehaviorFullScreenAuxiliary |
+                               NSWindowCollectionBehaviorFullScreenNone |
                                NSWindowCollectionBehaviorTransient |
                                NSWindowCollectionBehaviorIgnoresCycle;
     panel.backgroundColor = NSColor.clearColor;
@@ -538,7 +538,7 @@ static bool indicator_bar_layout_panel(IndicatorBarScreen *state, enum indicator
                                        const struct indicator_bar_snapshot *snapshot)
 {
     IndicatorBarPanel *panel = state->panels[region];
-    if (!entries.count) {
+    if (display->fullscreen || !entries.count) {
         [panel orderOut:nil];
         [panel release];
         state->panels[region] = nil;
@@ -598,7 +598,7 @@ static void indicator_bar_layout_screen(IndicatorBarScreen *state, const struct 
                                                    top, display, screen, snapshot);
 
     CGFloat height = 0;
-    if (!display->fullscreen && (center_ready || left_ready || right_ready)) {
+    if (center_ready || left_ready || right_ready) {
         height = top - CGRectGetMinY(display->bounds) + indicator_bar_pill_height + snapshot->padding.bottom;
     }
     if (height != state->reservation) {

@@ -18,8 +18,7 @@ Liquid Glass SDK. The daemon keeps its existing deployment target.
   application underneath. Verify that clicks don't activate yabai or begin
   window drags.
 - Observe space switches, native fullscreen, Mission Control, and App Exposé.
-  Show the fullscreen overlay when eligible and hide the panels during
-  system overviews.
+  Hide the panels on native fullscreen displays and during system overviews.
 
 ## 2. Derive and present the pills
 

@@ -338,6 +338,11 @@ int main(int argc, char **argv)
         SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1204, NULL);
     }
 
+    if (workspace_is_macos_goldengate()) {
+        SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1325, NULL);
+        SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1326, NULL);
+    }
+
     SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 808, NULL);
     if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
         SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 815, NULL);

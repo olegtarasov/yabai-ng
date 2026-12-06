@@ -8,9 +8,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
-- Adopt upstream's macOS 27 Golden Gate Mission Control detection. Match the
-  named Mission Control Space so unrelated Dock restart events do not block
-  space commands. [#2851](https://github.com/asmvik/yabai/issues/2851)
+- Adopt upstream's named Mission Control Space detection on macOS 27 Golden
+  Gate and retain WindowManager surface observation for builds that report
+  Mission Control through those events. Ignore unrelated Dock restart events.
+  [#2851](https://github.com/asmvik/yabai/issues/2851)
   [#2856](https://github.com/asmvik/yabai/issues/2856)
 - Prevent overlapping synthetic Space-focus gestures that could leave the
   desktop black. Keep macOS 27's IOHID gesture encoding and allow a fresh

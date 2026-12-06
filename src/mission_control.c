@@ -1,6 +1,7 @@
 extern struct event_loop g_event_loop;
 extern enum mission_control_mode g_mission_control_mode;
 extern volatile uint64_t __last_cmd_tab_time;
+static bool g_mission_control_update_pending;
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -8,6 +9,10 @@ static CONNECTION_CALLBACK(connection_handler)
 {
     if (type == 1204) {
         event_loop_post(&g_event_loop, MISSION_CONTROL_ENTER, NULL, 0);
+    } else if (type == 1325 || type == 1326) {
+        // A single Mission Control transition can change dozens of surfaces.
+        if (!__atomic_exchange_n(&g_mission_control_update_pending, true, __ATOMIC_ACQ_REL))
+            event_loop_post(&g_event_loop, MISSION_CONTROL_UPDATE, NULL, 0);
     } else if (type == 1327) {
         uint64_t sid; memcpy(&sid, data, sizeof(uint64_t));
         event_loop_post(&g_event_loop, SLS_SPACE_CREATED, (void *) (intptr_t) sid , 0);
@@ -112,4 +117,37 @@ void mission_control_unobserve(void)
 static inline bool mission_control_is_active(void)
 {
     return g_mission_control_mode != MISSION_CONTROL_MODE_INACTIVE;
+}
+
+static bool mission_control_window_manager_is_active(bool *active)
+{
+    pid_t pid = workspace_get_window_manager_pid();
+    AXUIElementRef application = pid ? AXUIElementCreateApplication(pid) : NULL;
+    if (!application) return false;
+
+    CFTypeRef value = NULL;
+    AXUIElementSetMessagingTimeout(application, 0.1f);
+    AXError error = AXUIElementCopyAttributeValue(application, kAXChildrenAttribute, &value);
+    CFRelease(application);
+    if (!value) return false;
+    if (error != kAXErrorSuccess || CFGetTypeID(value) != CFArrayGetTypeID()) {
+        CFRelease(value);
+        return false;
+    }
+
+    *active = false;
+    CFArrayRef children = value;
+    for (CFIndex i = 0; i < CFArrayGetCount(children); ++i) {
+        AXUIElementRef child = (AXUIElementRef) CFArrayGetValueAtIndex(children, i);
+        CFTypeRef identifier = NULL;
+        if (AXUIElementCopyAttributeValue(child, CFSTR("AXIdentifier"), &identifier) == kAXErrorSuccess &&
+            identifier && CFEqual(identifier, CFSTR("mc.display"))) {
+            *active = true;
+        }
+        if (identifier) CFRelease(identifier);
+        if (*active) break;
+    }
+
+    CFRelease(children);
+    return true;
 }

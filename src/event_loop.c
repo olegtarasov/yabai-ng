@@ -1134,7 +1134,7 @@ static EVENT_HANDLER(SLS_SPACE_DESTROYED)
     uint64_t sid = (uint64_t)(intptr_t) context;
     if (sid && sid == g_mission_control_sid) {
         g_mission_control_sid = 0;
-        event_loop_post(&g_event_loop, MISSION_CONTROL_EXIT, NULL, 0);
+        event_loop_post(&g_event_loop, MISSION_CONTROL_UPDATE, NULL, 1);
         return;
     }
 
@@ -1622,6 +1622,7 @@ out:
 
 static EVENT_HANDLER(MISSION_CONTROL_SHOW_ALL_WINDOWS)
 {
+    if (workspace_is_macos_goldengate() && g_mission_control_mode == MISSION_CONTROL_MODE_SHOW_ALL_WINDOWS) return;
     mouse_cancel_drag(&g_mouse_state, 0);
     debug("%s:\n", __FUNCTION__);
     g_mission_control_mode = MISSION_CONTROL_MODE_SHOW_ALL_WINDOWS;
@@ -1702,6 +1703,7 @@ static EVENT_HANDLER(MISSION_CONTROL_CHECK_FOR_EXIT)
 
 static EVENT_HANDLER(MISSION_CONTROL_EXIT)
 {
+    if (workspace_is_macos_goldengate() && !mission_control_is_active()) return;
     debug("%s:\n", __FUNCTION__);
 
     if (g_window_manager.menubar_opacity != 1.0f) {
@@ -1716,6 +1718,22 @@ static EVENT_HANDLER(MISSION_CONTROL_EXIT)
     event_signal_push(SIGNAL_MISSION_CONTROL_EXIT, (void*)(uintptr_t)g_mission_control_mode);
     g_mission_control_mode = MISSION_CONTROL_MODE_INACTIVE;
     managed_space_note_topology_event(&g_managed_space);
+}
+
+static EVENT_HANDLER(MISSION_CONTROL_UPDATE)
+{
+    bool spaces_bar_destroyed = param1;
+    if (!spaces_bar_destroyed) __atomic_store_n(&g_mission_control_update_pending, false, __ATOMIC_RELEASE);
+    if (g_mission_control_sid) return;
+
+    bool active = false;
+    if (!mission_control_window_manager_is_active(&active) && !spaces_bar_destroyed) return;
+
+    if (active) {
+        EVENT_HANDLER_MISSION_CONTROL_SHOW_ALL_WINDOWS(NULL, 0);
+    } else if (g_mission_control_mode == MISSION_CONTROL_MODE_SHOW_ALL_WINDOWS) {
+        EVENT_HANDLER_MISSION_CONTROL_EXIT(NULL, 0);
+    }
 }
 
 static EVENT_HANDLER(DOCK_DID_RESTART)

@@ -147,6 +147,11 @@ installation or service restart.
 
 - Use the fastest useful local feedback loop. Build and run local test versions
   before publishing; a release round trip is not required for testing.
+- After completing a pill change, leave the validated development build active
+  on this Mac. Sign it with the local `yabai-cert` identity, replace
+  `/opt/homebrew/bin/yabai` atomically, and verify the normal LaunchAgent with
+  the real yabairc. Keep the root-owned Dock loader in use when the scripting
+  addition stays compatible.
 - You may temporarily replace the installed Homebrew binary or its symlink with
   a local build, install a test scripting addition, and restart affected
   services to validate changes on the development host.

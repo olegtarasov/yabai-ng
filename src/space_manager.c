@@ -1016,14 +1016,20 @@ bool space_manager_focus_space_using_gesture(uint32_t new_did, uint64_t new_sid)
         return true;
     }
 
+    if (!__sync_bool_compare_and_swap(&__pending_synthesized_gesture, false, true)) {
+        return false;
+    }
+
     CGPoint point = display_center(new_did);
     uint32_t cur_did = display_manager_cursor_display_id();
 
     bool focus_display = cur_did != new_did;
     if (focus_display) CGWarpMouseCursorPosition(point);
 
-    if (workspace_is_macos_27()) {
-        return space_gesture_macos27_switch(new_index - cur_index, count);
+    if (workspace_is_macos_goldengate()) {
+        if (space_gesture_macos27_switch(new_index - cur_index, count)) return true;
+        __atomic_store_n(&__pending_synthesized_gesture, false, __ATOMIC_RELEASE);
+        return false;
     }
 
     //
@@ -1038,7 +1044,10 @@ bool space_manager_focus_space_using_gesture(uint32_t new_did, uint64_t new_sid)
     //
 
     CGEventRef event_dock_control = CGEventCreate(NULL);
-    if (!event_dock_control) return false;
+    if (!event_dock_control) {
+        __atomic_store_n(&__pending_synthesized_gesture, false, __ATOMIC_RELEASE);
+        return false;
+    }
 
     float sign = (new_index - cur_index) > 0 ? 1.0 : -1.0;
     CGEventSetIntegerValueField(event_dock_control, /* kCGSEventTypeField            */  55, /* kCGSEventDockControl       */ 30);

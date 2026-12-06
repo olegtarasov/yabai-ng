@@ -6,6 +6,23 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- Adopt upstream's macOS 27 Golden Gate Mission Control detection. Match the
+  named Mission Control Space so unrelated Dock restart events do not block
+  space commands. [#2851](https://github.com/asmvik/yabai/issues/2851)
+  [#2856](https://github.com/asmvik/yabai/issues/2856)
+- Prevent overlapping synthetic Space-focus gestures that could leave the
+  desktop black. Keep macOS 27's IOHID gesture encoding and allow a fresh
+  gesture after local posting fails or Dock restarts.
+  [#2823](https://github.com/asmvik/yabai/issues/2823)
+- Adopt upstream's synthesized window-focus correction and fix memory leaks
+  in scratchpad rule evaluation and Accessibility window discovery.
+  [#2816](https://github.com/asmvik/yabai/issues/2816)
+  [#1355](https://github.com/asmvik/yabai/issues/1355)
+- Use upstream's Golden Gate version check for the shared Tahoe compatibility
+  paths while retaining the fork's window visibility and fullscreen handling.
+
 ## [27.1.0] - 2026-11-14
 
 ### Changed

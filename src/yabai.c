@@ -44,6 +44,7 @@ struct managed_space g_managed_space;
 void *g_workspace_context;
 
 enum mission_control_mode g_mission_control_mode;
+uint64_t g_mission_control_sid;
 double g_cv_host_clock_frequency;
 int g_layer_normal_window_level;
 int g_layer_below_window_level;
@@ -321,33 +322,30 @@ int main(int argc, char **argv)
         workspace_is_macos_ventura() ||
         workspace_is_macos_sonoma() ||
         workspace_is_macos_sequoia() ||
-        workspace_is_macos_tahoe()) {
+        workspace_is_macos_tahoe() ||
+        workspace_is_macos_goldengate()) {
         mission_control_observe();
 
         if (workspace_is_macos_ventura() ||
             workspace_is_macos_sonoma() ||
             workspace_is_macos_sequoia() ||
-            workspace_is_macos_tahoe()) {
+            workspace_is_macos_tahoe() ||
+            workspace_is_macos_goldengate()) {
             SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1327, NULL);
             SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1328, NULL);
         }
-    } else if (workspace_is_macos_27()) {
-        SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1325, NULL);
-        SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1326, NULL);
-        SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1327, NULL);
-        SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1328, NULL);
     } else {
         SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1204, NULL);
     }
 
     SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 808, NULL);
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_27()) {
+    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
         SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 815, NULL);
         SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 816, NULL);
     }
     SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1202, NULL);
 
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_27()) {
+    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
         SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 804, NULL);
     }
 
@@ -356,7 +354,7 @@ int main(int argc, char **argv)
     window_manager_begin(&g_space_manager, &g_window_manager);
     managed_space_init(&g_managed_space);
 
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_27()) {
+    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
         update_window_notifications();
     }
 

@@ -5,11 +5,13 @@ extern struct space_manager g_space_manager;
 extern struct window_manager g_window_manager;
 extern struct mouse_state g_mouse_state;
 extern enum mission_control_mode g_mission_control_mode;
+extern uint64_t g_mission_control_sid;
 extern int g_connection;
 extern void *g_workspace_context;
 extern int g_layer_below_window_level;
 volatile bool __pending_window_focus;
 volatile bool __pending_gesture;
+volatile bool __pending_synthesized_gesture;
 volatile uint64_t __last_gesture_time;
 volatile uint64_t __last_cmd_tab_time;
 
@@ -18,7 +20,7 @@ static void update_window_notifications(void)
     int window_count = 0;
     uint32_t window_list[1024] = {0};
 
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_27()) {
+    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
         // NOTE(asmvik): Subscribe to all windows because of window_destroyed (and ordered) notifications
         table_for (struct window *window, g_window_manager.window, {
             window_list[window_count++] = window->id;
@@ -107,7 +109,7 @@ static struct window *resolve_missing_focused_window(struct application *applica
     managed_space_request_reconcile(&g_managed_space);
 
     native_tab_discover_application_windows(&g_window_manager, application, 0);
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_27()) {
+    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
         update_window_notifications();
     }
 
@@ -313,7 +315,7 @@ static EVENT_HANDLER(APPLICATION_LAUNCHED)
         view_clear_flag(view, VIEW_IS_DIRTY);
     }
 
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_27()) {
+    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
         update_window_notifications();
     }
     // Initial application discovery can admit its windows without a separate
@@ -411,7 +413,7 @@ static EVENT_HANDLER(APPLICATION_TERMINATED)
         view_clear_flag(view, VIEW_IS_DIRTY);
     }
 
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_27()) {
+    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
         update_window_notifications();
     }
 
@@ -675,7 +677,7 @@ static EVENT_HANDLER(WINDOW_CREATED)
     managed_space_request_reconcile(&g_managed_space);
 
     native_tab_discover_application_windows(&g_window_manager, application, 0);
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_27()) {
+    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
         update_window_notifications();
     }
 }
@@ -715,7 +717,7 @@ static EVENT_HANDLER(WINDOW_DESTROYED)
 
     managed_space_request_reconcile(&g_managed_space);
 
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_27()) {
+    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
         update_window_notifications();
     }
 }
@@ -1114,12 +1116,27 @@ static EVENT_HANDLER(SLS_SPACE_CREATED)
         space_manager_find_view(&g_space_manager, sid);
         managed_space_handle_space_created(&g_managed_space, sid);
         event_signal_push(SIGNAL_SPACE_CREATED, context);
+    } else if (type == 3 && workspace_is_macos_goldengate()) {
+        CFStringRef name = SLSSpaceCopyName(g_connection, sid);
+        if (!name) return;
+
+        if (CFEqual(name, CFSTR("SpacesBarWindowController"))) {
+            g_mission_control_sid = sid;
+            event_loop_post(&g_event_loop, MISSION_CONTROL_SHOW_ALL_WINDOWS, NULL, 0);
+        }
+
+        CFRelease(name);
     }
 }
 
 static EVENT_HANDLER(SLS_SPACE_DESTROYED)
 {
     uint64_t sid = (uint64_t)(intptr_t) context;
+    if (sid && sid == g_mission_control_sid) {
+        g_mission_control_sid = 0;
+        event_loop_post(&g_event_loop, MISSION_CONTROL_EXIT, NULL, 0);
+        return;
+    }
 
     struct view *view = table_find(&g_space_manager.view, &sid);
     if (view) {
@@ -1137,6 +1154,7 @@ static EVENT_HANDLER(SPACE_CHANGED)
 {
     g_space_manager.last_space_id = g_space_manager.current_space_id;
     g_space_manager.current_space_id = space_manager_active_space();
+    __atomic_store_n(&__pending_synthesized_gesture, false, __ATOMIC_RELEASE);
     window_manager_refresh_fullscreen_windows(&g_window_manager);
     managed_space_note_focus_changed(&g_managed_space);
     event_signal_flush();
@@ -1632,11 +1650,9 @@ static EVENT_HANDLER(MISSION_CONTROL_ENTER)
     debug("%s:\n", __FUNCTION__);
     g_mission_control_mode = MISSION_CONTROL_MODE_SHOW;
 
-    if (!workspace_is_macos_27()) {
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 0.1f * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-            event_loop_post(&g_event_loop, MISSION_CONTROL_CHECK_FOR_EXIT, NULL, 0);
-        });
-    }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 0.1f * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        event_loop_post(&g_event_loop, MISSION_CONTROL_CHECK_FOR_EXIT, NULL, 0);
+    });
 
     event_signal_push(SIGNAL_MISSION_CONTROL_ENTER, (void*)(uintptr_t)g_mission_control_mode);
 }
@@ -1706,12 +1722,14 @@ static EVENT_HANDLER(DOCK_DID_RESTART)
 {
     mouse_cancel_drag(&g_mouse_state, 0);
     debug("%s:\n", __FUNCTION__);
+    __atomic_store_n(&__pending_synthesized_gesture, false, __ATOMIC_RELEASE);
 
     if (workspace_is_macos_monterey() ||
         workspace_is_macos_ventura() ||
         workspace_is_macos_sonoma() ||
         workspace_is_macos_sequoia() ||
-        workspace_is_macos_tahoe()) {
+        workspace_is_macos_tahoe() ||
+        workspace_is_macos_goldengate()) {
         mission_control_unobserve();
         mission_control_observe();
     }

@@ -67,7 +67,7 @@ void insert_feedback_show(struct window_node *node)
         // An empty-space drag preview borrows a window for ordering, but is not
         // an insertion marker for that window's actual tile.
         if (!node->feedback_is_transient) table_add(&g_window_manager.insert_feedback, &node->window_order[0], node);
-        if (!workspace_is_macos_sequoia() && !workspace_is_macos_tahoe() && !workspace_is_macos_27()) {
+        if (!workspace_is_macos_sequoia() && !workspace_is_macos_tahoe() && !workspace_is_macos_goldengate()) {
             update_window_notifications();
         }
     }
@@ -134,7 +134,7 @@ void insert_feedback_destroy(struct window_node *node)
         insert_feedback_cancel_mouse_owner(node);
         if (!node->feedback_is_transient) table_remove(&g_window_manager.insert_feedback, &node->window_order[0]);
 
-        if (!workspace_is_macos_sequoia() && !workspace_is_macos_tahoe() && !workspace_is_macos_27()) {
+        if (!workspace_is_macos_sequoia() && !workspace_is_macos_tahoe() && !workspace_is_macos_goldengate()) {
             update_window_notifications();
         }
 
@@ -452,7 +452,7 @@ void window_node_rebuild_window_order(struct window_node *node, uint32_t active_
         SLSSetWindowLevel(g_connection, node->feedback_window.id, window_level(active_window_id));
         SLSSetWindowSubLevel(g_connection, node->feedback_window.id, window_sub_level(active_window_id));
         table_add(&g_window_manager.insert_feedback, &active_window_id, node);
-        if (!workspace_is_macos_sequoia() && !workspace_is_macos_tahoe() && !workspace_is_macos_27()) {
+        if (!workspace_is_macos_sequoia() && !workspace_is_macos_tahoe() && !workspace_is_macos_goldengate()) {
             update_window_notifications();
         }
     }

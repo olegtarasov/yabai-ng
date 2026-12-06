@@ -12,6 +12,7 @@ bool indicator_bar_ui_supported(void)
 
 #if __has_include(<AppKit/NSGlassEffectView.h>)
 #import <AppKit/NSGlassEffectView.h>
+#import <CoreText/CoreText.h>
 
 static const CGFloat indicator_bar_pill_height = 26;
 static const CGFloat indicator_bar_row_gap = 4;
@@ -65,23 +66,6 @@ enum indicator_bar_region {
 @end
 
 @implementation IndicatorBarButton
-- (void)drawRect:(NSRect)dirtyRect
-{
-    [super drawRect:dirtyRect];
-    if (!self.entry.selected) return;
-
-    // Keep an explicit selection shape over the glass, including when system
-    // appearance or transparency settings make the tint hard to distinguish.
-    NSRect frame = NSInsetRect(self.bounds, 1.5, 1.5);
-    CGFloat radius = NSHeight(frame) / 2;
-    NSBezierPath *outline = [NSBezierPath bezierPathWithRoundedRect:frame xRadius:radius yRadius:radius];
-    outline.lineWidth = 1.75;
-    NSColor *color = NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast ?
-                     NSColor.labelColor : NSColor.controlAccentColor;
-    [color setStroke];
-    [outline stroke];
-}
-
 - (BOOL)acceptsFirstMouse:(NSEvent *)event
 {
     (void) event;
@@ -217,6 +201,14 @@ static NSAttributedString *indicator_bar_text(NSString *text, NSColor *color)
     }] autorelease];
 }
 
+static CGFloat indicator_bar_ink_center(NSAttributedString *text)
+{
+    CTLineRef line = CTLineCreateWithAttributedString((CFAttributedStringRef) text);
+    CGRect bounds = CTLineGetBoundsWithOptions(line, kCTLineBoundsUseGlyphPathBounds);
+    CFRelease(line);
+    return CGRectIsEmpty(bounds) ? 0 : CGRectGetMidY(bounds);
+}
+
 static NSString *indicator_bar_entry_description(const struct indicator_bar_pill *pill)
 {
     NSString *title = pill->title ?: @"";
@@ -245,15 +237,27 @@ static IndicatorBarEntry *indicator_bar_entry(const struct indicator_bar_pill *p
     if (!pill->fullscreen && pill->title.length) {
         [title appendAttributedString:indicator_bar_text(pill->title, color)];
     }
-    if (!pill->target.window_id && indicator_bar_font_available()) {
+    if (!pill->target.window_id && pill->apps.count && indicator_bar_font_available()) {
         NSUInteger icon_count = MIN(icon_limit, pill->apps.count);
+        CGFloat label_center = indicator_bar_ink_center(title);
+        bool has_icon = false;
         for (NSUInteger i = 0; i < icon_count; ++i) {
             NSAttributedString *icon = indicator_bar_app_icon(pill->apps[i], 14);
             if (!icon.length) continue;
-            if (title.length) [title appendAttributedString:indicator_bar_text(@" ", color)];
+            CGFloat icon_center = indicator_bar_ink_center(icon);
+            if (!title.length) label_center = icon_center;
+            if (title.length) {
+                // Use an en space before the first icon and thin spaces between icons.
+                [title appendAttributedString:indicator_bar_text(has_icon ? @" " : @" ", color)];
+            }
             NSMutableAttributedString *glyph = [[icon mutableCopy] autorelease];
-            [glyph addAttribute:NSForegroundColorAttributeName value:color range:NSMakeRange(0, glyph.length)];
+            // Align visible glyph bounds across the two fonts.
+            [glyph addAttributes:@{
+                NSForegroundColorAttributeName: color,
+                NSBaselineOffsetAttributeName: @(label_center - icon_center),
+            } range:NSMakeRange(0, glyph.length)];
             [title appendAttributedString:glyph];
+            has_icon = true;
         }
         if (icon_count < pill->apps.count) {
             [title appendAttributedString:indicator_bar_text(@" …", color)];
@@ -413,13 +417,10 @@ static void indicator_bar_panel_update(IndicatorBarPanel *panel, NSArray<Indicat
         button.toolTip = entry.descriptionText;
         [button setAccessibilityLabel:entry.descriptionText];
         [button setAccessibilitySelected:entry.selected];
-        bool visible_space = entry.visible && !entry.target.window_id;
-        glass.tintColor = entry.selected ? [NSColor.controlAccentColor colorWithAlphaComponent:0.62] :
-                          visible_space ? [NSColor.controlAccentColor colorWithAlphaComponent:0.18] : nil;
-        bool selection_changed = button.entry.selected != entry.selected;
+        NSGlassEffectViewStyle style = entry.selected ? NSGlassEffectViewStyleRegular : NSGlassEffectViewStyleClear;
+        if (glass.style != style) glass.style = style;
         button.generation = generation;
         button.entry = entry;
-        if (selection_changed) [button setNeedsDisplay:YES];
         previous = entry;
         x += entry.width;
     }

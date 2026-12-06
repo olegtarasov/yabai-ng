@@ -6,6 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [27.3.1] - 2026-12-06
+
+### Changed
+
+- Draw indicator-bar app icons at 16 points with crisper edges. Center the
+  visible glyphs and fit oversized outlines within the existing pill height.
+
 ## [27.3.0] - 2026-12-06
 
 ### Added
@@ -1098,7 +1105,8 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 ### Added
 - First official release
 
-[Unreleased]: https://github.com/olegtarasov/yabai-ng/compare/v27.3.0...HEAD
+[Unreleased]: https://github.com/olegtarasov/yabai-ng/compare/v27.3.1...HEAD
+[27.3.1]: https://github.com/olegtarasov/yabai-ng/compare/v27.3.0...v27.3.1
 [27.3.0]: https://github.com/olegtarasov/yabai-ng/compare/v27.2.0...v27.3.0
 [27.2.0]: https://github.com/olegtarasov/yabai-ng/compare/v27.1.0...v27.2.0
 [27.1.0]: https://github.com/olegtarasov/yabai-ng/compare/v27.0.6...v27.1.0

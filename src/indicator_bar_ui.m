@@ -21,7 +21,7 @@ static const CGFloat indicator_bar_cluster_gap = 9;
 static const CGFloat indicator_bar_min_pill_width = 32;
 static const CGFloat indicator_bar_title_padding = 9;
 static const CGFloat indicator_bar_space_title_padding = 11;
-static const CGFloat indicator_bar_space_title_lift = 1.5;
+static const CGFloat indicator_bar_app_icon_size = 18;
 
 enum indicator_bar_region {
     INDICATOR_BAR_CENTER,
@@ -240,10 +240,11 @@ static NSAttributedString *indicator_bar_text(NSString *text, NSColor *color)
     }] autorelease];
 }
 
-static CGRect indicator_bar_ink_bounds(NSAttributedString *text)
+static CGRect indicator_bar_ink_bounds(NSAttributedString *text, CGFloat *descent)
 {
     CTLineRef line = CTLineCreateWithAttributedString((CFAttributedStringRef) text);
     CGRect bounds = CTLineGetBoundsWithOptions(line, kCTLineBoundsUseGlyphPathBounds);
+    if (descent) CTLineGetTypographicBounds(line, NULL, descent, NULL);
     CFRelease(line);
     return CGRectIsEmpty(bounds) ? CGRectZero : bounds;
 }
@@ -280,11 +281,19 @@ static IndicatorBarEntry *indicator_bar_entry(const struct indicator_bar_pill *p
     bool has_icon = false;
     if (is_space && pill->apps.count && indicator_bar_font_available()) {
         NSUInteger icon_count = MIN(icon_limit, pill->apps.count);
-        CGFloat label_center = CGRectGetMidY(indicator_bar_ink_bounds(title));
+        CGFloat label_center = CGRectGetMidY(indicator_bar_ink_bounds(title, NULL));
+        CGFloat max_icon_height = indicator_bar_pill_height - 2;
         for (NSUInteger i = 0; i < icon_count; ++i) {
-            NSAttributedString *icon = indicator_bar_app_icon(pill->apps[i], 14);
+            NSAttributedString *icon = indicator_bar_app_icon(pill->apps[i], indicator_bar_app_icon_size);
             if (!icon.length) continue;
-            CGFloat icon_center = CGRectGetMidY(indicator_bar_ink_bounds(icon));
+            CGRect ink = indicator_bar_ink_bounds(icon, NULL);
+            // Some outlines are taller than the font's nominal point size.
+            if (CGRectGetHeight(ink) > max_icon_height) {
+                CGFloat size = indicator_bar_app_icon_size * max_icon_height / CGRectGetHeight(ink);
+                icon = indicator_bar_app_icon(pill->apps[i], size);
+                ink = indicator_bar_ink_bounds(icon, NULL);
+            }
+            CGFloat icon_center = CGRectGetMidY(ink);
             if (!title.length) label_center = icon_center;
             if (title.length) {
                 // Use an en space before the first icon and thin spaces between icons.
@@ -300,22 +309,32 @@ static IndicatorBarEntry *indicator_bar_entry(const struct indicator_bar_pill *p
             has_icon = true;
         }
         if (icon_count < pill->apps.count) {
-            [title appendAttributedString:indicator_bar_text(@" …", color)];
+            NSMutableAttributedString *ellipsis = [[indicator_bar_text(@" …", color) mutableCopy] autorelease];
+            if (title.length) {
+                CGFloat center = CGRectGetMidY(indicator_bar_ink_bounds(ellipsis, NULL));
+                [ellipsis addAttribute:NSBaselineOffsetAttributeName value:@(label_center - center)
+                                  range:NSMakeRange(0, ellipsis.length)];
+            }
+            [title appendAttributedString:ellipsis];
         }
     }
     if (!title.length) [title appendAttributedString:indicator_bar_text(@"↗", color)];
     entry.text = title;
 
-    CGFloat title_width = title.size.width;
+    NSSize title_size = title.size;
     CGFloat padding = is_space ? indicator_bar_space_title_padding : indicator_bar_title_padding;
-    CGFloat padded_width = ceil(title_width) + 2 * padding;
-    NSPoint offset = NSMakePoint(0, is_space ? indicator_bar_space_title_lift : 0);
-    if (has_icon) {
-        CGRect ink = indicator_bar_ink_bounds(title);
-        CGFloat title_offset = title_width / 2 - CGRectGetMidX(ink);
+    CGFloat padded_width = ceil(title_size.width) + 2 * padding;
+    NSPoint offset = NSZeroPoint;
+    if (is_space) {
+        CGFloat descent;
+        CGRect ink = indicator_bar_ink_bounds(title, &descent);
+        // AppKit centers the title's line box. Adjust it to center the visible ink.
+        if (!CGRectIsEmpty(ink)) offset.y = title_size.height / 2 - descent - CGRectGetMidY(ink);
+
+        CGFloat title_offset = title_size.width / 2 - CGRectGetMidX(ink);
         CGFloat optical_width = ceil(padded_width - 2 * title_offset);
         // Keep the left inset and match it on the right when the full title fits.
-        if (!CGRectIsEmpty(ink) && optical_width <= max_width && title_width <= optical_width) {
+        if (has_icon && !CGRectIsEmpty(ink) && optical_width <= max_width && title_size.width <= optical_width) {
             offset.x = title_offset;
             padded_width = optical_width;
         }

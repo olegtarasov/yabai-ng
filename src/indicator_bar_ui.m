@@ -21,6 +21,8 @@ static const CGFloat indicator_bar_pill_gap = 4;
 static const CGFloat indicator_bar_cluster_gap = 9;
 static const CGFloat indicator_bar_min_pill_width = 32;
 static const CGFloat indicator_bar_title_padding = 9;
+static const CGFloat indicator_bar_space_title_padding = 11;
+static const CGFloat indicator_bar_space_title_lift = 1.5;
 
 enum indicator_bar_region {
     INDICATOR_BAR_CENTER,
@@ -35,7 +37,7 @@ enum indicator_bar_region {
 @property (nonatomic, copy) NSString *descriptionText;
 @property (nonatomic, copy) NSArray<IndicatorBarEntry *> *overflow;
 @property (nonatomic) CGFloat width;
-@property (nonatomic) CGFloat titleOffset;
+@property (nonatomic) NSPoint titleOffset;
 @property (nonatomic) int group;
 @property (nonatomic) bool selected;
 @property (nonatomic) bool visible;
@@ -53,13 +55,15 @@ enum indicator_bar_region {
 @end
 
 @interface IndicatorBarButtonCell : NSButtonCell
-@property (nonatomic) CGFloat titleOffset;
+@property (nonatomic) NSPoint titleOffset;
 @end
 
 @implementation IndicatorBarButtonCell
 - (NSRect)titleRectForBounds:(NSRect)rect
 {
-    return NSOffsetRect([super titleRectForBounds:rect], self.titleOffset, 0);
+    NSPoint offset = self.titleOffset;
+    if (self.controlView.isFlipped) offset.y = -offset.y;
+    return NSOffsetRect([super titleRectForBounds:rect], offset.x, offset.y);
 }
 @end
 
@@ -268,13 +272,14 @@ static IndicatorBarEntry *indicator_bar_entry(const struct indicator_bar_pill *p
     entry.fullscreen = pill->fullscreen;
     entry.group = pill->group;
 
+    bool is_space = !pill->target.window_id;
     NSColor *color = indicator_bar_title_color(pill->selected);
     NSMutableAttributedString *title = [[[NSMutableAttributedString alloc] init] autorelease];
     if (!pill->fullscreen && pill->title.length) {
         [title appendAttributedString:indicator_bar_text(pill->title, color)];
     }
     bool has_icon = false;
-    if (!pill->target.window_id && pill->apps.count && indicator_bar_font_available()) {
+    if (is_space && pill->apps.count && indicator_bar_font_available()) {
         NSUInteger icon_count = MIN(icon_limit, pill->apps.count);
         CGFloat label_center = CGRectGetMidY(indicator_bar_ink_bounds(title));
         for (NSUInteger i = 0; i < icon_count; ++i) {
@@ -303,17 +308,20 @@ static IndicatorBarEntry *indicator_bar_entry(const struct indicator_bar_pill *p
     entry.text = title;
 
     CGFloat title_width = title.size.width;
-    CGFloat padded_width = ceil(title_width) + 2 * indicator_bar_title_padding;
+    CGFloat padding = is_space ? indicator_bar_space_title_padding : indicator_bar_title_padding;
+    CGFloat padded_width = ceil(title_width) + 2 * padding;
+    NSPoint offset = NSMakePoint(0, is_space ? indicator_bar_space_title_lift : 0);
     if (has_icon) {
         CGRect ink = indicator_bar_ink_bounds(title);
         CGFloat title_offset = title_width / 2 - CGRectGetMidX(ink);
         CGFloat optical_width = ceil(padded_width - 2 * title_offset);
         // Keep the left inset and match it on the right when the full title fits.
         if (!CGRectIsEmpty(ink) && optical_width <= max_width && title_width <= optical_width) {
-            entry.titleOffset = title_offset;
+            offset.x = title_offset;
             padded_width = optical_width;
         }
     }
+    entry.titleOffset = offset;
     entry.width = MAX(indicator_bar_min_pill_width, MIN(max_width, padded_width));
     return entry;
 }
@@ -463,7 +471,7 @@ static void indicator_bar_panel_update(IndicatorBarPanel *panel, NSArray<Indicat
         glass.frame = NSMakeRect(x, 0, entry.width, indicator_bar_pill_height);
         button.frame = glass.bounds;
         IndicatorBarButtonCell *cell = (IndicatorBarButtonCell *) button.cell;
-        if (cell.titleOffset != entry.titleOffset) {
+        if (!NSEqualPoints(cell.titleOffset, entry.titleOffset)) {
             cell.titleOffset = entry.titleOffset;
             [button setNeedsDisplay:YES];
         }

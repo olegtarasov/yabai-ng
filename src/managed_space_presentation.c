@@ -35,7 +35,7 @@ void managed_space_capture_presentation(uint64_t sid, struct managed_space_prese
     int count = 0;
     uint32_t *windows = space_window_list(sid, &count, true);
     for (int i = 0; i < count; ++i) managed_space_presentation_add(p, window_manager_find_window(&g_window_manager, windows[i]));
-    struct view *view = space_is_fullscreen(sid) ? NULL : space_manager_query_view(&g_space_manager, sid);
+    struct view *view = space_is_fullscreen(sid) ? NULL : table_find(&g_space_manager.view, &sid);
     if (view) {
         int retained_count = 0;
         uint32_t *retained = view_find_window_list(view, &retained_count);

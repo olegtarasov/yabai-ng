@@ -21,6 +21,7 @@ static inline uint8_t mouse_mod_from_cgflags(uint32_t cgflags)
 static MOUSE_HANDLER(mouse_handler)
 {
     struct mouse_state *mouse_state = context;
+    if (indicator_bar_pass_mouse_event(type, event)) return event;
 
     switch (type) {
     case kCGEventTapDisabledByTimeout:

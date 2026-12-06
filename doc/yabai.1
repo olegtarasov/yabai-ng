@@ -2,12 +2,12 @@
 .\"     Title: yabai
 .\"    Author: [see the "AUTHOR(S)" section]
 .\" Generator: Asciidoctor 2.0.26
-.\"      Date: 2026-11-14
+.\"      Date: 2026-12-06
 .\"    Manual: Yabai Manual
 .\"    Source: Yabai
 .\"  Language: English
 .\"
-.TH "YABAI" "1" "2026-11-14" "Yabai" "Yabai Manual"
+.TH "YABAI" "1" "2026-12-06" "Yabai" "Yabai Manual"
 .ie \n(.g .ds Aq \(aq
 .el       .ds Aq '
 .ss \n[.ss] 0
@@ -176,6 +176,19 @@ Get or set the value of <space setting>.
 \fBdebug_output\fP [\fI<BOOL_SEL>\fP]
 .RS 4
 Enable output of debug information to stdout.
+.RE
+.sp
+\fBindicator_bar\fP [\fI<BOOL_SEL>\fP]
+.RS 4
+Show built\-in Liquid Glass indicators on macOS 26 and later. Defaults to off.
+.br
+The center shows clickable space pills and bundled app icons. The left
+and right edges show clickable window titles for stacks on each display\(cqs
+visible tiled space.
+.br
+yabai automatically reserves the bar\(cqs height in the display\(cqs usable
+layout area. A separately configured \f(CRexternal_bar\fP adds its own reserved
+band above the built\-in row. Native fullscreen uses an overlay.
 .RE
 .sp
 \fBmanaged_spaces\fP [\fI<BOOL_SEL>\fP]

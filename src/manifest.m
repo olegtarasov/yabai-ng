@@ -6,6 +6,7 @@
 #include <mach-o/dyld.h>
 #include <mach-o/swap.h>
 #include <bootstrap.h>
+#include <dispatch/dispatch.h>
 
 #ifdef __x86_64__
 #include <emmintrin.h>
@@ -80,6 +81,8 @@
 #include "native_tab.h"
 #include "mouse_handler.h"
 #include "managed_space.h"
+#include "indicator_bar.h"
+#include "indicator_bar_font.h"
 
 #include "sa.m"
 #include "mission_control.c"
@@ -101,5 +104,9 @@
 #include "managed_space.c"
 #include "managed_space_reconcile.c"
 #include "managed_space_presentation.c"
+#include "indicator_bar_font.m"
+#include "indicator_bar_model.m"
+#include "indicator_bar_ui.m"
+#include "indicator_bar.c"
 #include "mouse_handler.c"
 #include "yabai.c"

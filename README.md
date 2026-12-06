@@ -39,6 +39,10 @@ Additional features of yabai include focus-follows-mouse, disabling animations f
 - Sample configuration files can be found in the [&nearr;&nbsp;examples][yabai-examples] directory. Refer to the [&nearr;&nbsp;documentation][yabai-docs] or this repository for further information.
 - Keyboard shortcuts can be defined with [&nearr;&nbsp;skhd][gh-skhd] or any other suitable software you may prefer.
 
+On macOS 26 and later, add `yabai -m config indicator_bar on` to your
+`yabairc` for clickable Liquid Glass space and stack pills. The executable
+includes the app icon font and accounts for the row in its tiling bounds.
+
 ## Development Setup
 
 Use `make dev-setup` to build and sign the local release binary, then recreate

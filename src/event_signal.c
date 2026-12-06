@@ -99,6 +99,7 @@ void event_signal_flush(void)
 
 void event_signal_push(enum signal_type type, void *context)
 {
+    indicator_bar_invalidate_signal(type, context);
     int signal_count = buf_len(g_signal_event[type]);
     if (!signal_count) return;
 

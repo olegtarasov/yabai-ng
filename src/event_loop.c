@@ -1420,6 +1420,7 @@ static EVENT_HANDLER(MOUSE_UP)
 err:
 res:
     mouse_end_drag(&g_mouse_state, commit);
+    if (commit) indicator_bar_invalidate(INDICATOR_BAR_SPACES);
     sync_focused_application_window();
     CFRelease(context);
 }
@@ -1816,6 +1817,21 @@ static EVENT_HANDLER(MANAGED_SPACES_RECONCILE)
     managed_space_reconcile(&g_managed_space);
 }
 
+static EVENT_HANDLER(INDICATOR_BAR_ACTION)
+{
+    indicator_bar_handle_action(context);
+}
+
+static EVENT_HANDLER(INDICATOR_BAR_RESERVATION)
+{
+    indicator_bar_handle_reservation(context);
+}
+
+static EVENT_HANDLER(INDICATOR_BAR_SCREEN_CHANGE)
+{
+    indicator_bar_invalidate(INDICATOR_BAR_ALL);
+}
+
 static EVENT_HANDLER(DAEMON_MESSAGE)
 {
     TIME_FUNCTION;
@@ -1866,12 +1882,16 @@ static void *event_loop_run(void *context)
                 if (!next) goto empty;
             } while (!__sync_bool_compare_and_swap(&event_loop->head, head, next));
 
-            switch (__atomic_load_n(&next->type, __ATOMIC_RELAXED)) {
-#define EVENT_TYPE_ENTRY(value) case value: EVENT_HANDLER_##value(__atomic_load_n(&next->context, __ATOMIC_RELAXED), __atomic_load_n(&next->param1, __ATOMIC_RELAXED)); break;
+            enum event_type type = __atomic_load_n(&next->type, __ATOMIC_RELAXED);
+            void *event_context = __atomic_load_n(&next->context, __ATOMIC_RELAXED);
+            switch (type) {
+#define EVENT_TYPE_ENTRY(value) case value: EVENT_HANDLER_##value(event_context, __atomic_load_n(&next->param1, __ATOMIC_RELAXED)); break;
                 EVENT_TYPE_LIST
 #undef EVENT_TYPE_ENTRY
             }
 
+            indicator_bar_invalidate_event(type, event_context);
+            indicator_bar_publish_if_needed(!__atomic_load_n(&next->next, __ATOMIC_RELAXED));
             event_signal_flush();
             ts_reset();
 

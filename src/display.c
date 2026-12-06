@@ -130,7 +130,7 @@ inline uint32_t display_id(CFStringRef uuid)
     return did;
 }
 
-CGRect display_bounds_constrained(uint32_t did, bool ignore_external_bar)
+static CGRect display_bounds_before_indicator_bar(uint32_t did, bool ignore_external_bar)
 {
     CGRect frame = CGDisplayBounds(did);
     int effective_ext_top_padding = 0;
@@ -177,6 +177,25 @@ CGRect display_bounds_constrained(uint32_t did, bool ignore_external_bar)
         }
     }
 
+    return frame;
+}
+
+CGRect indicator_bar_base_bounds(uint32_t did)
+{
+    return display_bounds_before_indicator_bar(did, false);
+}
+
+CGRect display_bounds_constrained(uint32_t did, bool ignore_external_bar)
+{
+    CGRect frame = display_bounds_before_indicator_bar(did, ignore_external_bar);
+    CGFloat height = indicator_bar_reserved_height(did);
+    if (height <= 0) return frame;
+
+    CGFloat bar_bottom = ignore_external_bar ? indicator_bar_base_bounds(did).origin.y + height
+                                             : frame.origin.y + height;
+    CGFloat inset = fmin(frame.size.height, fmax(0, bar_bottom - frame.origin.y));
+    frame.origin.y    += inset;
+    frame.size.height -= inset;
     return frame;
 }
 

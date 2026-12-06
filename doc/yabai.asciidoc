@@ -139,6 +139,15 @@ Global Settings
 *debug_output* ['<BOOL_SEL>']::
     Enable output of debug information to stdout.
 
+*indicator_bar* ['<BOOL_SEL>']::
+    Show built-in Liquid Glass indicators on macOS 26 and later. Defaults to off. +
+    The center shows clickable space pills and bundled app icons. The left
+    and right edges show clickable window titles for stacks on each display's
+    visible tiled space. +
+    yabai automatically reserves the bar's height in the display's usable
+    layout area. A separately configured `external_bar` adds its own reserved
+    band above the built-in row. Native fullscreen uses an overlay.
+
 *managed_spaces* ['<BOOL_SEL>']::
     Enable yabai-ng managed space reconciliation. +
     When turned on, yabai snapshots current non-fullscreen user spaces as the

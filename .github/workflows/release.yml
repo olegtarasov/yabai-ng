@@ -43,6 +43,12 @@ jobs:
           sudo gem install asciidoctor --no-document
           python3 -m pip install --user --break-system-packages pyobjc-framework-Cocoa
 
+      - name: Select Liquid Glass SDK
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
+          sdk_version=$(xcrun --show-sdk-version)
+          test "${sdk_version%%.*}" -ge 26
+
       - name: Import signing certificate
         env:
           YABAI_CERT_P12_BASE64: ${{ secrets.YABAI_CERT_P12_BASE64 }}

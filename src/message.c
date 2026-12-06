@@ -53,6 +53,7 @@ extern bool g_verbose;
 #define COMMAND_CONFIG_MOUSE_DROP_ACTION     "mouse_drop_action"
 #define COMMAND_CONFIG_MOUSE_DROP_ACTION_MOD "mouse_drop_action_modifier"
 #define COMMAND_CONFIG_EXTERNAL_BAR          "external_bar"
+#define COMMAND_CONFIG_INDICATOR_BAR         "indicator_bar"
 #define COMMAND_CONFIG_SKIP_SPACE_ANIMATION  "skip_window_focus_animation"
 #define COMMAND_CONFIG_MANAGED_SPACES        "managed_spaces"
 #define COMMAND_CONFIG_MANAGED_SPACE_NAMES   "managed_space_names"
@@ -1231,15 +1232,30 @@ static void handle_domain_config(FILE *rsp, struct token domain, char *message)
             } else {
                 daemon_fail(rsp, "unknown value '%.*s' given to command '%.*s' for domain '%.*s'\n", value.length, value.text, command.length, command.text, domain.length, domain.text);
             }
+        } else if (token_equals(command, COMMAND_CONFIG_INDICATOR_BAR)) {
+            struct token value = get_token(&message);
+            if (!token_is_valid(value)) {
+                fprintf(rsp, "%s\n", bool_str[indicator_bar_is_enabled()]);
+            } else if (token_equals(value, ARGUMENT_COMMON_VAL_OFF)) {
+                indicator_bar_set_enabled(false);
+            } else if (token_equals(value, ARGUMENT_COMMON_VAL_ON)) {
+                if (!indicator_bar_set_enabled(true))
+                    daemon_fail(rsp, "indicator_bar requires macOS 26 or later and a build with Liquid Glass support.\n");
+            } else {
+                daemon_fail(rsp, "unknown value '%.*s' given to command '%.*s' for domain '%.*s'\n", value.length, value.text, command.length, command.text, domain.length, domain.text);
+            }
         } else if (token_equals(command, COMMAND_CONFIG_MANAGED_SPACES)) {
             struct token value = get_token(&message);
             if (!token_is_valid(value)) {
                 fprintf(rsp, "%s\n", bool_str[managed_space_is_enabled(&g_managed_space)]);
             } else if (token_equals(value, ARGUMENT_COMMON_VAL_OFF)) {
                 managed_space_set_enabled(&g_managed_space, false);
+                indicator_bar_invalidate(INDICATOR_BAR_SPACES);
             } else if (token_equals(value, ARGUMENT_COMMON_VAL_ON)) {
                 if (!managed_space_set_enabled(&g_managed_space, true)) {
                     daemon_fail(rsp, "managed spaces require the matching scripting-addition with all required capabilities; load it and retry.\n");
+                } else {
+                    indicator_bar_invalidate(INDICATOR_BAR_SPACES);
                 }
             } else {
                 daemon_fail(rsp, "unknown value '%.*s' given to command '%.*s' for domain '%.*s'\n", value.length, value.text, command.length, command.text, domain.length, domain.text);
@@ -1779,6 +1795,7 @@ static void handle_domain_config(FILE *rsp, struct token domain, char *message)
             char mode[6];
             struct token value = get_token(&message);
             if ((sscanf(value.text, ARGUMENT_CONFIG_EXTERNAL_BAR, mode, &t, &b) == 3)) {
+                indicator_bar_invalidate(INDICATOR_BAR_GEOMETRY | INDICATOR_BAR_STACKS);
                 if (string_equals(mode, ARGUMENT_CONFIG_EXTERNAL_BAR_MAIN)) {
                     g_display_manager.mode = EXTERNAL_BAR_MAIN;
                     g_display_manager.top_padding = t;
@@ -1939,6 +1956,7 @@ static void handle_domain_space(FILE *rsp, struct token domain, char *message)
                     daemon_fail(rsp, "cannot move space due to an error with the scripting-addition.\n");
                 } else if (result == SPACE_OP_ERROR_SUCCESS) {
                     managed_space_note_user_space_order_changed(&g_managed_space);
+                    indicator_bar_invalidate(INDICATOR_BAR_SPACES);
                 }
             }
         } else if (token_equals(command, COMMAND_SPACE_SWAP)) {
@@ -1980,6 +1998,7 @@ static void handle_domain_space(FILE *rsp, struct token domain, char *message)
                         managed_space_note_user_window_list_space_changed(&g_managed_space, selector_windows, selector_window_count, acting_sid);
                     }
                     managed_space_note_user_space_order_changed(&g_managed_space);
+                    indicator_bar_invalidate(INDICATOR_BAR_SPACES);
                 }
             }
         } else if (token_equals(command, COMMAND_SPACE_DISPLAY)) {
@@ -2019,6 +2038,7 @@ static void handle_domain_space(FILE *rsp, struct token domain, char *message)
                     daemon_fail(rsp, "cannot send space to display due to an error with the scripting-addition.\n");
                 } else if (result == SPACE_OP_ERROR_SUCCESS) {
                     managed_space_note_user_space_display_changed(&g_managed_space, acting_sid, selector.did);
+                    indicator_bar_invalidate(INDICATOR_BAR_SPACES);
                 }
             }
         } else if (token_equals(command, COMMAND_SPACE_CREATE)) {
@@ -2226,11 +2246,13 @@ static void handle_domain_space(FILE *rsp, struct token domain, char *message)
                 if (label) {
                     space_manager_set_label_for_space(&g_space_manager, acting_sid, label);
                     managed_space_note_space_label_changed(&g_managed_space, acting_sid);
+                    indicator_bar_invalidate(INDICATOR_BAR_SPACES);
                 } else {
                     if (!space_manager_remove_label_for_space(&g_space_manager, acting_sid)) {
                         daemon_fail(rsp, "the selected space was not associated with a label!\n");
                     } else {
                         managed_space_note_space_label_changed(&g_managed_space, acting_sid);
+                        indicator_bar_invalidate(INDICATOR_BAR_SPACES);
                     }
                 }
             }
@@ -2342,6 +2364,7 @@ static void handle_domain_window(FILE *rsp, struct token domain, char *message)
                 } else {
                     window_manager_send_window_to_space(&g_space_manager, &g_window_manager, acting_window, sid, false);
                     managed_space_note_user_window_space_changed(&g_managed_space, acting_window, sid);
+                    indicator_bar_invalidate(INDICATOR_BAR_SPACES);
                 }
             }
         } else if (token_equals(command, COMMAND_WINDOW_SPACE)) {
@@ -2352,6 +2375,7 @@ static void handle_domain_window(FILE *rsp, struct token domain, char *message)
                 } else {
                     window_manager_send_window_to_space(&g_space_manager, &g_window_manager, acting_window, selector.sid, false);
                     managed_space_note_user_window_space_changed(&g_managed_space, acting_window, selector.sid);
+                    indicator_bar_invalidate(INDICATOR_BAR_SPACES);
                 }
             }
         } else if (token_equals(command, COMMAND_WINDOW_SWAP)) {

@@ -25,7 +25,7 @@
 #endif
 
 #ifndef MINOR
-#define MINOR  1
+#define MINOR  2
 #endif
 
 #ifndef PATCH

@@ -6,6 +6,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [27.2.0] - 2026-12-06
+
 ### Fixed
 
 - Adopt upstream's named Mission Control Space detection on macOS 27 Golden
@@ -1084,7 +1086,8 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 ### Added
 - First official release
 
-[Unreleased]: https://github.com/olegtarasov/yabai-ng/compare/v27.1.0...HEAD
+[Unreleased]: https://github.com/olegtarasov/yabai-ng/compare/v27.2.0...HEAD
+[27.2.0]: https://github.com/olegtarasov/yabai-ng/compare/v27.1.0...v27.2.0
 [27.1.0]: https://github.com/olegtarasov/yabai-ng/compare/v27.0.6...v27.1.0
 [7.1.25]: https://github.com/asmvik/yabai/compare/v7.1.24...v7.1.25
 [7.1.24]: https://github.com/asmvik/yabai/compare/v7.1.23...v7.1.24

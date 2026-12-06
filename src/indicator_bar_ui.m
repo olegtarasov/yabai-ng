@@ -20,6 +20,7 @@ static const CGFloat indicator_bar_edge_gap = 8;
 static const CGFloat indicator_bar_pill_gap = 4;
 static const CGFloat indicator_bar_cluster_gap = 9;
 static const CGFloat indicator_bar_min_pill_width = 32;
+static const CGFloat indicator_bar_title_padding = 9;
 
 enum indicator_bar_region {
     INDICATOR_BAR_CENTER,
@@ -34,6 +35,7 @@ enum indicator_bar_region {
 @property (nonatomic, copy) NSString *descriptionText;
 @property (nonatomic, copy) NSArray<IndicatorBarEntry *> *overflow;
 @property (nonatomic) CGFloat width;
+@property (nonatomic) CGFloat titleOffset;
 @property (nonatomic) int group;
 @property (nonatomic) bool selected;
 @property (nonatomic) bool visible;
@@ -47,6 +49,17 @@ enum indicator_bar_region {
     [_descriptionText release];
     [_overflow release];
     [super dealloc];
+}
+@end
+
+@interface IndicatorBarButtonCell : NSButtonCell
+@property (nonatomic) CGFloat titleOffset;
+@end
+
+@implementation IndicatorBarButtonCell
+- (NSRect)titleRectForBounds:(NSRect)rect
+{
+    return NSOffsetRect([super titleRectForBounds:rect], self.titleOffset, 0);
 }
 @end
 
@@ -66,6 +79,11 @@ enum indicator_bar_region {
 @end
 
 @implementation IndicatorBarButton
++ (Class)cellClass
+{
+    return IndicatorBarButtonCell.class;
+}
+
 - (BOOL)acceptsFirstMouse:(NSEvent *)event
 {
     (void) event;
@@ -189,6 +207,24 @@ static uint64_t indicator_bar_ui_generation;
 static NSApplicationActivationPolicy indicator_bar_prior_policy;
 static bool indicator_bar_owns_policy;
 
+static NSColor *indicator_bar_title_color(bool selected)
+{
+    if (selected) return NSColor.labelColor;
+
+    static NSColor *inactive_color;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        inactive_color = [[NSColor colorWithName:nil dynamicProvider:^NSColor *(NSAppearance *appearance) {
+            __block NSColor *color;
+            [appearance performAsCurrentDrawingAppearance:^{
+                color = [NSColor.labelColor colorWithAlphaComponent:0.62];
+            }];
+            return color;
+        }] retain];
+    });
+    return inactive_color;
+}
+
 static NSAttributedString *indicator_bar_text(NSString *text, NSColor *color)
 {
     NSMutableParagraphStyle *paragraph = [[[NSMutableParagraphStyle alloc] init] autorelease];
@@ -201,12 +237,12 @@ static NSAttributedString *indicator_bar_text(NSString *text, NSColor *color)
     }] autorelease];
 }
 
-static CGFloat indicator_bar_ink_center(NSAttributedString *text)
+static CGRect indicator_bar_ink_bounds(NSAttributedString *text)
 {
     CTLineRef line = CTLineCreateWithAttributedString((CFAttributedStringRef) text);
     CGRect bounds = CTLineGetBoundsWithOptions(line, kCTLineBoundsUseGlyphPathBounds);
     CFRelease(line);
-    return CGRectIsEmpty(bounds) ? 0 : CGRectGetMidY(bounds);
+    return CGRectIsEmpty(bounds) ? CGRectZero : bounds;
 }
 
 static NSString *indicator_bar_entry_description(const struct indicator_bar_pill *pill)
@@ -232,19 +268,19 @@ static IndicatorBarEntry *indicator_bar_entry(const struct indicator_bar_pill *p
     entry.fullscreen = pill->fullscreen;
     entry.group = pill->group;
 
-    NSColor *color = NSColor.labelColor;
+    NSColor *color = indicator_bar_title_color(pill->selected);
     NSMutableAttributedString *title = [[[NSMutableAttributedString alloc] init] autorelease];
     if (!pill->fullscreen && pill->title.length) {
         [title appendAttributedString:indicator_bar_text(pill->title, color)];
     }
+    bool has_icon = false;
     if (!pill->target.window_id && pill->apps.count && indicator_bar_font_available()) {
         NSUInteger icon_count = MIN(icon_limit, pill->apps.count);
-        CGFloat label_center = indicator_bar_ink_center(title);
-        bool has_icon = false;
+        CGFloat label_center = CGRectGetMidY(indicator_bar_ink_bounds(title));
         for (NSUInteger i = 0; i < icon_count; ++i) {
             NSAttributedString *icon = indicator_bar_app_icon(pill->apps[i], 14);
             if (!icon.length) continue;
-            CGFloat icon_center = indicator_bar_ink_center(icon);
+            CGFloat icon_center = CGRectGetMidY(indicator_bar_ink_bounds(icon));
             if (!title.length) label_center = icon_center;
             if (title.length) {
                 // Use an en space before the first icon and thin spaces between icons.
@@ -265,7 +301,20 @@ static IndicatorBarEntry *indicator_bar_entry(const struct indicator_bar_pill *p
     }
     if (!title.length) [title appendAttributedString:indicator_bar_text(@"↗", color)];
     entry.text = title;
-    entry.width = MAX(indicator_bar_min_pill_width, MIN(max_width, ceil(title.size.width) + 18));
+
+    CGFloat title_width = title.size.width;
+    CGFloat padded_width = ceil(title_width) + 2 * indicator_bar_title_padding;
+    if (has_icon) {
+        CGRect ink = indicator_bar_ink_bounds(title);
+        CGFloat title_offset = title_width / 2 - CGRectGetMidX(ink);
+        CGFloat optical_width = ceil(padded_width - 2 * title_offset);
+        // Keep the left inset and match it on the right when the full title fits.
+        if (!CGRectIsEmpty(ink) && optical_width <= max_width && title_width <= optical_width) {
+            entry.titleOffset = title_offset;
+            padded_width = optical_width;
+        }
+    }
+    entry.width = MAX(indicator_bar_min_pill_width, MIN(max_width, padded_width));
     return entry;
 }
 
@@ -335,7 +384,7 @@ static NSArray<IndicatorBarEntry *> *indicator_bar_strip(const struct indicator_
     }
     IndicatorBarEntry *more = [[[IndicatorBarEntry alloc] init] autorelease];
     more.descriptionText = spaces ? @"More spaces" : @"More stack windows";
-    more.text = indicator_bar_text(@"…", NSColor.labelColor);
+    more.text = indicator_bar_text(@"…", indicator_bar_title_color(hidden_selection));
     more.width = indicator_bar_min_pill_width;
     more.selected = hidden_selection;
     more.overflow = hidden;
@@ -413,6 +462,11 @@ static void indicator_bar_panel_update(IndicatorBarPanel *panel, NSArray<Indicat
         x += indicator_bar_entry_gap(previous, entry);
         glass.frame = NSMakeRect(x, 0, entry.width, indicator_bar_pill_height);
         button.frame = glass.bounds;
+        IndicatorBarButtonCell *cell = (IndicatorBarButtonCell *) button.cell;
+        if (cell.titleOffset != entry.titleOffset) {
+            cell.titleOffset = entry.titleOffset;
+            [button setNeedsDisplay:YES];
+        }
         if (![button.attributedTitle isEqualToAttributedString:entry.text]) button.attributedTitle = entry.text;
         button.toolTip = entry.descriptionText;
         [button setAccessibilityLabel:entry.descriptionText];

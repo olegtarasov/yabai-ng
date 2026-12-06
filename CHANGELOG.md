@@ -6,6 +6,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [27.3.0] - 2026-12-06
+
+### Added
+
+- Add an opt-in built-in Liquid Glass indicator strip on macOS 26 and later.
+  Click the center pills to switch spaces and the side pills to focus stacked
+  windows. App icons follow tiling order and use the independently installed
+  `font-sketchybar-app-font` Homebrew cask.
+- Reserve the strip in tiled layouts automatically. Set `indicator_bar_padding`
+  to one value for both edges or to `top:bottom` for separate values. Both
+  edges default to zero.
+
 ## [27.2.0] - 2026-12-06
 
 ### Fixed
@@ -1086,7 +1098,8 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 ### Added
 - First official release
 
-[Unreleased]: https://github.com/olegtarasov/yabai-ng/compare/v27.2.0...HEAD
+[Unreleased]: https://github.com/olegtarasov/yabai-ng/compare/v27.3.0...HEAD
+[27.3.0]: https://github.com/olegtarasov/yabai-ng/compare/v27.2.0...v27.3.0
 [27.2.0]: https://github.com/olegtarasov/yabai-ng/compare/v27.1.0...v27.2.0
 [27.1.0]: https://github.com/olegtarasov/yabai-ng/compare/v27.0.6...v27.1.0
 [7.1.25]: https://github.com/asmvik/yabai/compare/v7.1.24...v7.1.25

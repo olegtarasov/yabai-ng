@@ -16,7 +16,7 @@ struct indicator_bar_reservation {
 // The event thread owns the model and insets. The main thread takes the latest
 // snapshot from this mailbox and owns all AppKit objects.
 static bool g_indicator_bar_enabled;
-static struct indicator_bar_padding g_indicator_bar_padding = { .top = 4, .bottom = 4 };
+static struct indicator_bar_padding g_indicator_bar_padding;
 static unsigned g_indicator_bar_dirty;
 static unsigned g_indicator_bar_dirty_events;
 static uint64_t g_indicator_bar_generation;

@@ -1212,13 +1212,18 @@ static bool parse_indicator_bar_padding(const char *text, struct indicator_bar_p
     if (*text < '0' || *text > '9') return false;
     errno = 0;
     long top = strtol(text, &end, 10);
-    if (errno == ERANGE || *end != ':' || top > INT_MAX) return false;
+    if (errno == ERANGE || top > INT_MAX) return false;
 
-    text = end + 1;
-    if (*text < '0' || *text > '9') return false;
-    errno = 0;
-    long bottom = strtol(text, &end, 10);
-    if (errno == ERANGE || *end || bottom > INT_MAX) return false;
+    long bottom = top;
+    if (*end == ':') {
+        text = end + 1;
+        if (*text < '0' || *text > '9') return false;
+        errno = 0;
+        bottom = strtol(text, &end, 10);
+        if (errno == ERANGE || bottom > INT_MAX) return false;
+    }
+
+    if (*end) return false;
 
     *padding = (struct indicator_bar_padding) { .top = (int) top, .bottom = (int) bottom };
     return true;
@@ -1274,7 +1279,7 @@ static void handle_domain_config(FILE *rsp, struct token domain, char *message)
             } else if (parse_indicator_bar_padding(value.text, &padding)) {
                 indicator_bar_set_padding(padding);
             } else {
-                daemon_fail(rsp, "invalid indicator_bar_padding '%.*s'; expected <top>:<bottom> with non-negative integers.\n",
+                daemon_fail(rsp, "invalid indicator_bar_padding '%.*s'; expected <padding> or <top>:<bottom> with non-negative integers.\n",
                             value.length, value.text);
             }
         } else if (token_equals(command, COMMAND_CONFIG_MANAGED_SPACES)) {

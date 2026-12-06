@@ -152,6 +152,12 @@ Global Settings
     layout area. A separately configured `external_bar` adds its own reserved
     band above the built-in row. Native fullscreen uses an overlay.
 
+*indicator_bar_padding* ['<top>:<bottom>']::
+    Set the spacing above and below the built-in indicator strip in points.
+    Both values are non-negative integers and default to `4:4`. +
+    The bottom value is included in the reserved strip height.
+    When space padding is enabled, `top_padding` adds to the gap below the strip.
+
 *managed_spaces* ['<BOOL_SEL>']::
     Enable yabai-ng managed space reconciliation. +
     When turned on, yabai snapshots current non-fullscreen user spaces as the

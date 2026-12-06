@@ -196,6 +196,15 @@ layout area. A separately configured \f(CRexternal_bar\fP adds its own reserved
 band above the built\-in row. Native fullscreen uses an overlay.
 .RE
 .sp
+\fBindicator_bar_padding\fP [\fI<top>:<bottom>\fP]
+.RS 4
+Set the spacing above and below the built\-in indicator strip in points.
+Both values are non\-negative integers and default to \f(CR4:4\fP.
+.br
+The bottom value is included in the reserved strip height.
+When space padding is enabled, \f(CRtop_padding\fP adds to the gap below the strip.
+.RE
+.sp
 \fBmanaged_spaces\fP [\fI<BOOL_SEL>\fP]
 .RS 4
 Enable yabai\-ng managed space reconciliation.

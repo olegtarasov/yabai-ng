@@ -16,6 +16,7 @@ struct indicator_bar_reservation {
 // The event thread owns the model and insets. The main thread takes the latest
 // snapshot from this mailbox and owns all AppKit objects.
 static bool g_indicator_bar_enabled;
+static struct indicator_bar_padding g_indicator_bar_padding = { .top = 4, .bottom = 4 };
 static unsigned g_indicator_bar_dirty;
 static unsigned g_indicator_bar_dirty_events;
 static uint64_t g_indicator_bar_generation;
@@ -27,6 +28,20 @@ static struct indicator_bar_snapshot *g_indicator_bar_pending;
 bool indicator_bar_is_enabled(void)
 {
     return g_indicator_bar_enabled;
+}
+
+struct indicator_bar_padding indicator_bar_get_padding(void)
+{
+    return g_indicator_bar_padding;
+}
+
+void indicator_bar_set_padding(struct indicator_bar_padding padding)
+{
+    if (padding.top == g_indicator_bar_padding.top &&
+        padding.bottom == g_indicator_bar_padding.bottom) return;
+
+    g_indicator_bar_padding = padding;
+    indicator_bar_invalidate(INDICATOR_BAR_GEOMETRY);
 }
 
 void indicator_bar_invalidate(unsigned dirty)
@@ -168,6 +183,7 @@ void indicator_bar_publish_if_needed(bool reached_tail)
 
     snapshot->generation = g_indicator_bar_generation;
     snapshot->enabled = g_indicator_bar_enabled;
+    snapshot->padding = g_indicator_bar_padding;
     indicator_bar_snapshot_destroy(g_indicator_bar_model);
     g_indicator_bar_model = snapshot;
 

@@ -1,3 +1,5 @@
+#include <errno.h>
+
 static struct {
     int sockfd;
     bool is_running;
@@ -54,6 +56,7 @@ extern bool g_verbose;
 #define COMMAND_CONFIG_MOUSE_DROP_ACTION_MOD "mouse_drop_action_modifier"
 #define COMMAND_CONFIG_EXTERNAL_BAR          "external_bar"
 #define COMMAND_CONFIG_INDICATOR_BAR         "indicator_bar"
+#define COMMAND_CONFIG_INDICATOR_BAR_PADDING "indicator_bar_padding"
 #define COMMAND_CONFIG_SKIP_SPACE_ANIMATION  "skip_window_focus_animation"
 #define COMMAND_CONFIG_MANAGED_SPACES        "managed_spaces"
 #define COMMAND_CONFIG_MANAGED_SPACE_NAMES   "managed_space_names"
@@ -1203,6 +1206,24 @@ static struct selector parse_insert_selector(FILE *rsp, char **message)
     return result;
 }
 
+static bool parse_indicator_bar_padding(const char *text, struct indicator_bar_padding *padding)
+{
+    char *end;
+    if (*text < '0' || *text > '9') return false;
+    errno = 0;
+    long top = strtol(text, &end, 10);
+    if (errno == ERANGE || *end != ':' || top > INT_MAX) return false;
+
+    text = end + 1;
+    if (*text < '0' || *text > '9') return false;
+    errno = 0;
+    long bottom = strtol(text, &end, 10);
+    if (errno == ERANGE || *end || bottom > INT_MAX) return false;
+
+    *padding = (struct indicator_bar_padding) { .top = (int) top, .bottom = (int) bottom };
+    return true;
+}
+
 static void handle_domain_config(FILE *rsp, struct token domain, char *message)
 {
     TIME_FUNCTION;
@@ -1243,6 +1264,18 @@ static void handle_domain_config(FILE *rsp, struct token domain, char *message)
                     daemon_fail(rsp, "indicator_bar requires macOS 26 or later and a build with Liquid Glass support.\n");
             } else {
                 daemon_fail(rsp, "unknown value '%.*s' given to command '%.*s' for domain '%.*s'\n", value.length, value.text, command.length, command.text, domain.length, domain.text);
+            }
+        } else if (token_equals(command, COMMAND_CONFIG_INDICATOR_BAR_PADDING)) {
+            struct token value = get_token(&message);
+            struct indicator_bar_padding padding;
+            if (!token_is_valid(value)) {
+                padding = indicator_bar_get_padding();
+                fprintf(rsp, "%d:%d\n", padding.top, padding.bottom);
+            } else if (parse_indicator_bar_padding(value.text, &padding)) {
+                indicator_bar_set_padding(padding);
+            } else {
+                daemon_fail(rsp, "invalid indicator_bar_padding '%.*s'; expected <top>:<bottom> with non-negative integers.\n",
+                            value.length, value.text);
             }
         } else if (token_equals(command, COMMAND_CONFIG_MANAGED_SPACES)) {
             struct token value = get_token(&message);

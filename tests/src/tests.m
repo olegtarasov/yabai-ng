@@ -18,12 +18,14 @@ typedef TEST_SIG(function);
 #include "native_tab.c"
 #include "window_lifecycle.c"
 #include "managed_space.c"
+#include "indicator_bar_config.c"
 #include "indicator_bar_model.c"
 #include "indicator_bar_font.c"
 #include "indicator_bar_ui.c"
 
 #define TEST_ENTRY(name) { #name, test_##name },
 #define TEST_LIST \
+    TEST_ENTRY(indicator_bar_padding_requires_two_nonnegative_integers) \
     TEST_ENTRY(indicator_bar_space_visibility_filters_empty_desktops) \
     TEST_ENTRY(indicator_bar_space_order_groups_fullscreen_last) \
     TEST_ENTRY(indicator_bar_stack_placement_tracks_display_geometry) \

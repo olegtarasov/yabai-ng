@@ -15,7 +15,6 @@ bool indicator_bar_ui_supported(void)
 #import <CoreText/CoreText.h>
 
 static const CGFloat indicator_bar_pill_height = 26;
-static const CGFloat indicator_bar_row_gap = 4;
 static const CGFloat indicator_bar_edge_gap = 8;
 static const CGFloat indicator_bar_pill_gap = 4;
 static const CGFloat indicator_bar_cluster_gap = 9;
@@ -534,7 +533,7 @@ static void indicator_bar_layout_screen(IndicatorBarScreen *state, const struct 
     CGFloat right = CGRectGetMaxX(display->bounds) - indicator_bar_edge_gap;
     CGFloat center = MIN(MAX(CGRectGetMidX(full), left), right);
     CGFloat top = MAX(CGRectGetMinY(display->bounds), CGRectGetMinY(full) + screen.safeAreaInsets.top) +
-                  indicator_bar_row_gap;
+                  snapshot->padding.top;
 
     CGFloat max_center = 2 * MIN(center - left, right - center);
     if (display->left_count || display->right_count) {
@@ -564,7 +563,7 @@ static void indicator_bar_layout_screen(IndicatorBarScreen *state, const struct 
 
     CGFloat height = 0;
     if (!display->fullscreen && (center_ready || left_ready || right_ready)) {
-        height = top - CGRectGetMinY(display->bounds) + indicator_bar_pill_height + indicator_bar_row_gap;
+        height = top - CGRectGetMinY(display->bounds) + indicator_bar_pill_height + snapshot->padding.bottom;
     }
     if (height != state->reservation) {
         state->reservation = height;

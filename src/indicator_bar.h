@@ -40,11 +40,17 @@ struct indicator_bar_display {
     int right_count;
 };
 
+struct indicator_bar_padding {
+    int top;
+    int bottom;
+};
+
 struct indicator_bar_snapshot {
     unsigned references;
     uint64_t generation;
     bool enabled;
     bool hidden;
+    struct indicator_bar_padding padding;
     struct indicator_bar_display *displays;
     int display_count;
 };
@@ -63,6 +69,8 @@ void indicator_bar_post_screen_change(void);
 
 bool indicator_bar_set_enabled(bool enabled);
 bool indicator_bar_is_enabled(void);
+struct indicator_bar_padding indicator_bar_get_padding(void);
+void indicator_bar_set_padding(struct indicator_bar_padding padding);
 void indicator_bar_invalidate(unsigned dirty);
 void indicator_bar_invalidate_signal(enum signal_type type, void *context);
 void indicator_bar_invalidate_event(enum event_type type, void *context);

@@ -446,7 +446,7 @@ static IndicatorBarPanel *indicator_bar_make_panel(void)
     panel.canHide = NO;
     panel.excludedFromWindowsMenu = YES;
     panel.animationBehavior = NSWindowAnimationBehaviorNone;
-    panel.level = NSMainMenuWindowLevel - 1;
+    panel.level = NSNormalWindowLevel - 1;
     panel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces |
                                NSWindowCollectionBehaviorCanJoinAllApplications |
                                NSWindowCollectionBehaviorFullScreenNone |
@@ -669,7 +669,14 @@ bool indicator_bar_ui_hit_test(CGPoint point)
     for (IndicatorBarScreen *screen in indicator_bar_screens.objectEnumerator) {
         for (int i = 0; i < INDICATOR_BAR_REGION_COUNT; ++i) {
             IndicatorBarPanel *panel = screen->panels[i];
-            if (panel.visible && CGRectContainsPoint(panel.quartzFrame, point)) return true;
+            if (!panel.visible || !CGRectContainsPoint(panel.quartzFrame, point)) continue;
+
+            // A window above the strip owns the mouse even inside the strip's bounds.
+            CGPoint window_point;
+            uint32_t wid = 0;
+            int cid = 0;
+            SLSFindWindowAndOwner(g_connection, 0, 1, 0, &point, &window_point, &wid, &cid);
+            return cid == g_connection && wid == panel.windowNumber;
         }
     }
 #else

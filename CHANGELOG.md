@@ -6,6 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [27.3.3] - 2026-12-11
+
+### Fixed
+
+- Keep the indicator strip behind app windows and popups. Covered pills
+  no longer claim mouse events.
+
 ## [27.3.2] - 2026-12-06
 
 ### Fixed
@@ -1112,7 +1119,8 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 ### Added
 - First official release
 
-[Unreleased]: https://github.com/olegtarasov/yabai-ng/compare/v27.3.2...HEAD
+[Unreleased]: https://github.com/olegtarasov/yabai-ng/compare/v27.3.3...HEAD
+[27.3.3]: https://github.com/olegtarasov/yabai-ng/compare/v27.3.2...v27.3.3
 [27.3.2]: https://github.com/olegtarasov/yabai-ng/compare/v27.3.1...v27.3.2
 [27.3.1]: https://github.com/olegtarasov/yabai-ng/compare/v27.3.0...v27.3.1
 [27.3.0]: https://github.com/olegtarasov/yabai-ng/compare/v27.2.0...v27.3.0

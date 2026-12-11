@@ -58,8 +58,8 @@ fi
 AUTHOR="olegtarasov"
 REPO="yabai-ng"
 BINARY="yabai"
-VERSION="27.3.2"
-EXPECTED_HASH="4ab3b4e24a54054dbe46374feafdacde5ae306db937fa9e69cb640af5f37977a"
+VERSION="27.3.3"
+EXPECTED_HASH="b84e0d25f6937e8db35df534a4bf8bd3a386de7e751e1ce97628de62d88929bf"
 TMP_DIR="./${AUTHOR}-${REPO}-v${VERSION}-installer"
 
 mkdir $TMP_DIR
